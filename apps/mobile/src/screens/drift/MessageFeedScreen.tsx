@@ -35,7 +35,7 @@ function MessageCard({ message, onPress }: { message: MessageAnalysis; onPress: 
   const category = message.intentCategory
   const config = category ? (CATEGORY_CONFIG[category] ?? CATEGORY_CONFIG.UPDATE) : null
   const isDrift = category === 'EXPANSION' || category === 'MODIFICATION'
-  const score = Number(message.driftScore)
+  const score = Number(message.driftScore ?? 0)
 
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
@@ -49,7 +49,7 @@ function MessageCard({ message, onPress }: { message: MessageAnalysis; onPress: 
               <Text style={[styles.categoryText, { color: config.color }]}>{config.label}</Text>
             </View>
           )}
-          {message.driftScore !== null && (
+          {message.driftScore != null && (
             <View style={[styles.scoreChip, { backgroundColor: scoreColor(score) + '18' }]}>
               <Text style={[styles.scoreText, { color: scoreColor(score) }]}>
                 {(score * 100).toFixed(0)}% drift

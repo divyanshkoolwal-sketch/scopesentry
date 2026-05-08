@@ -14,7 +14,9 @@ const SLACK_API = "https://slack.com/api";
 
 function buildSlackOAuthUrl(state: string): string {
   const clientId = process.env.SLACK_CLIENT_ID;
-  const redirectUri = `${process.env.API_BASE_URL || "http://localhost:3001"}/slack/oauth/callback`;
+  const redirectUri =
+    process.env.SLACK_REDIRECT_URI ||
+    `${process.env.API_BASE_URL || "http://localhost:3001"}/slack/oauth/callback`;
   const scopes = [
     "channels:history",
     "channels:read",
@@ -49,7 +51,10 @@ function verifySlackSignature(
 
   const sigBase = `v0:${timestamp}:${rawBody.toString("utf-8")}`;
   const hash = "v0=" + crypto.createHmac("sha256", signingSecret).update(sigBase).digest("hex");
-  return crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(signature));
+  const a = Buffer.from(hash);
+  const b = Buffer.from(signature);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 export async function slackRoutes(fastify: FastifyInstance): Promise<void> {
@@ -84,7 +89,9 @@ export async function slackRoutes(fastify: FastifyInstance): Promise<void> {
 
       const clientId = process.env.SLACK_CLIENT_ID!;
       const clientSecret = process.env.SLACK_CLIENT_SECRET!;
-      const redirectUri = `${process.env.API_BASE_URL || "http://localhost:3001"}/slack/oauth/callback`;
+      const redirectUri =
+        process.env.SLACK_REDIRECT_URI ||
+        `${process.env.API_BASE_URL || "http://localhost:3001"}/slack/oauth/callback`;
 
       // Exchange code for token
       const resp = await fetch(`${SLACK_API}/oauth.v2.access`, {
@@ -198,7 +205,10 @@ export async function slackRoutes(fastify: FastifyInstance): Promise<void> {
 
       await prisma.project.update({
         where: { id: project.id },
-        data: { slackChannelId: body.data.channelId },
+        data: {
+          slackChannelId: body.data.channelId,
+          slackChannelName: body.data.channelName,
+        },
       });
 
       // Backfill: last 90 days of messages

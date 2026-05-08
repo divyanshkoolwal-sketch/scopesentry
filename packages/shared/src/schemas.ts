@@ -187,6 +187,7 @@ export type ClientRequestChangesInput = z.infer<
 
 export const LinkSlackChannelInputSchema = z.object({
   channelId: z.string().min(1),
+  channelName: z.string().min(1),
 });
 
 export type LinkSlackChannelInput = z.infer<typeof LinkSlackChannelInputSchema>;

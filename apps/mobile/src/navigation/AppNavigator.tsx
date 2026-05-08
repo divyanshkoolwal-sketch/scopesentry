@@ -18,23 +18,11 @@ import MessageDetailScreen from '../screens/drift/MessageDetailScreen'
 import QuoteListScreen from '../screens/quotes/QuoteListScreen'
 import QuoteChatScreen from '../screens/quotes/QuoteChatScreen'
 import QuoteDetailScreen from '../screens/quotes/QuoteDetailScreen'
-import NotificationsScreen from '../screens/notifications/NotificationsScreen'
-
 const Tab = createBottomTabNavigator<BottomTabParamList>()
 const Stack = createNativeStackNavigator<AppStackParamList>()
 
-function TabIcon({ name, focused }: { name: string; focused: boolean }) {
+function TabIcon({ focused }: { focused: boolean }) {
   const color = focused ? Colors.primary : Colors.textSecondary
-  if (name === 'NotificationsTab') {
-    return (
-      <View style={styles.bellIcon}>
-        <View style={[styles.bellDome, { borderColor: color }]} />
-        <View style={[styles.bellBase, { backgroundColor: color }]} />
-        <View style={[styles.bellDot, { backgroundColor: color }]} />
-      </View>
-    )
-  }
-
   return (
     <View style={styles.projectsIcon}>
       <View style={[styles.projectsIconLine, { width: 19, backgroundColor: color }]} />
@@ -47,9 +35,9 @@ function TabIcon({ name, focused }: { name: string; focused: boolean }) {
 function BottomTabs() {
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
+      screenOptions={({ }) => ({
         tabBarIcon: ({ focused }) => (
-          <TabIcon name={route.name} focused={focused} />
+          <TabIcon focused={focused} />
         ),
         tabBarActiveTintColor: Colors.primary,
         tabBarInactiveTintColor: Colors.textSecondary,
@@ -61,11 +49,6 @@ function BottomTabs() {
         name="ProjectsTab"
         component={ProjectListScreen}
         options={{ tabBarLabel: 'Projects' }}
-      />
-      <Tab.Screen
-        name="NotificationsTab"
-        component={NotificationsScreen}
-        options={{ tabBarLabel: 'Notifications' }}
       />
     </Tab.Navigator>
   )
@@ -159,30 +142,5 @@ const styles = StyleSheet.create({
   projectsIconLine: {
     height: 3,
     borderRadius: 2,
-  },
-  bellIcon: {
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bellDome: {
-    width: 16,
-    height: 14,
-    borderTopLeftRadius: 9,
-    borderTopRightRadius: 9,
-    borderWidth: 2,
-    borderBottomWidth: 0,
-  },
-  bellBase: {
-    width: 18,
-    height: 3,
-    borderRadius: 2,
-  },
-  bellDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    marginTop: 2,
   },
 })

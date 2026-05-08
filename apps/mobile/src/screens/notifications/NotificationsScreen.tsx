@@ -11,7 +11,7 @@ import {
 } from 'react-native'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { AppStackParamList } from '../../navigation/types'
-import { useNotifications, useMarkNotificationRead } from '../../hooks/useNotifications'
+import { useNotifications, useMarkNotificationRead, useMarkAllNotificationsRead } from '../../hooks/useNotifications'
 import { Colors } from '../../lib/colors'
 
 const KIND_CONFIG: Record<string, { title: string; color: string; bg: string }> = {
@@ -103,6 +103,7 @@ function NotificationRow({ notif, onPress }: { notif: any; onPress: () => void }
 export default function NotificationsScreen({ navigation }: { navigation: any }) {
   const { data, isLoading, refetch, isRefetching } = useNotifications()
   const markRead = useMarkNotificationRead()
+  const markAllRead = useMarkAllNotificationsRead()
   const notifications = data?.notifications ?? []
 
   const handlePress = useCallback(
@@ -141,7 +142,11 @@ export default function NotificationsScreen({ navigation }: { navigation: any })
           <Text style={styles.headerTitle}>Notifications</Text>
         </View>
         {notifications.some((n: any) => !n.readAt) && (
-          <TouchableOpacity style={styles.markAllBtn} onPress={() => refetch()}>
+          <TouchableOpacity
+            style={styles.markAllBtn}
+            onPress={() => markAllRead.mutate()}
+            disabled={markAllRead.isPending}
+          >
             <Text style={styles.markAllText}>Mark all read</Text>
           </TouchableOpacity>
         )}

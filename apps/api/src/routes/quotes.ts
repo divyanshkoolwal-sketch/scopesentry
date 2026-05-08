@@ -7,12 +7,6 @@ import {
   postQuoteToThread,
   postConfirmationToThread,
 } from "../services/slack";
-import {
-  sendEmail,
-  buildQuoteEmailHtml,
-  sendApnsPush,
-} from "../services/notifications";
-import { getNotificationQueue } from "../utils/queues";
 import { QuoteChatMessageSchema } from "@scopesentry/shared";
 import { BuiltLineItem } from "@scopesentry/nlp";
 
@@ -147,7 +141,7 @@ export async function quotesRoutes(fastify: FastifyInstance): Promise<void> {
       const quotesBaseUrl = process.env.QUOTES_BASE_URL || "http://localhost:3002";
       const clientUrl = `${quotesBaseUrl}/q/${clientToken}`;
 
-      const lineItems = currentVersion.lineItemsJson as BuiltLineItem[];
+      const lineItems = currentVersion.lineItemsJson as unknown as BuiltLineItem[];
 
       // Post to Slack thread
       let slackTs: string | undefined;
@@ -171,27 +165,6 @@ export async function quotesRoutes(fastify: FastifyInstance): Promise<void> {
       } catch (err) {
         fastify.log.error({ err }, "Failed to post Slack message");
         return reply.status(502).send({ error: "Failed to post to Slack" });
-      }
-
-      // Send email to client
-      try {
-        const emailHtml = buildQuoteEmailHtml(
-          quote.project.clientName,
-          quote.project.title,
-          currentVersion.rationale,
-          lineItems,
-          currentVersion.totalCents,
-          currentVersion.timelineImpactDays,
-          clientUrl
-        );
-
-        await sendEmail(
-          quote.project.clientEmail,
-          `Change Order: ${quote.project.title}`,
-          emailHtml
-        );
-      } catch (err) {
-        fastify.log.warn({ err }, "Email delivery failed — continuing");
       }
 
       // Update quote status

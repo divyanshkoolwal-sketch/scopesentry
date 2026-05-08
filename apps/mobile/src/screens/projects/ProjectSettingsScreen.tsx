@@ -11,7 +11,7 @@ import {
 } from 'react-native'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { AppStackParamList } from '../../navigation/types'
-import { useProject } from '../../hooks/useProjects'
+import { useProject, useUpdateProject } from '../../hooks/useProjects'
 import { Colors, TierColors } from '../../lib/colors'
 
 type Props = NativeStackScreenProps<AppStackParamList, 'ProjectSettings'>
@@ -27,7 +27,9 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 
 export default function ProjectSettingsScreen({ route, navigation }: Props) {
   const { projectId } = route.params
-  const { data: project, isLoading } = useProject(projectId)
+  const { data: projectData, isLoading } = useProject(projectId)
+  const project = projectData?.project
+  const updateProject = useUpdateProject(projectId)
 
   if (isLoading || !project) {
     return (
@@ -39,12 +41,12 @@ export default function ProjectSettingsScreen({ route, navigation }: Props) {
     )
   }
 
-  const tierColors = TierColors[project.pricingTier as keyof typeof TierColors]
+  const tierColors = TierColors[(project.pricingTier ?? 'MID') as keyof typeof TierColors] ?? TierColors.MID
 
   const tierDescriptions: Record<string, string> = {
     PREMIUM: 'Change order quotes are priced at 1.3× your implied base rate. Best for high-value, complex projects.',
-    MID: 'Change order quotes are priced at 1.15× your implied base rate. Good balance for most projects.',
-    AFFORDABLE: 'Change order quotes are priced at 1.05× your implied base rate. For budget-conscious clients.',
+    MID: 'Change order quotes are priced at 1.0× your implied base rate. Good balance for most projects.',
+    AFFORDABLE: 'Change order quotes are priced at 0.8× your implied base rate. For budget-conscious clients.',
   }
 
   return (
@@ -56,8 +58,8 @@ export default function ProjectSettingsScreen({ route, navigation }: Props) {
           <InfoRow label="Client" value={project.clientName} />
           <InfoRow label="Client Email" value={project.clientEmail} />
           <InfoRow label="Currency" value={project.currency} />
-          <InfoRow label="Start Date" value={project.startDate.slice(0, 10)} />
-          <InfoRow label="End Date" value={project.endDate.slice(0, 10)} />
+          <InfoRow label="Start Date" value={(project.startDate ?? '').slice(0, 10)} />
+          <InfoRow label="End Date" value={(project.endDate ?? '').slice(0, 10)} />
         </View>
 
         <View style={styles.card}>
@@ -65,14 +67,17 @@ export default function ProjectSettingsScreen({ route, navigation }: Props) {
           <View style={[styles.tierBadge, { backgroundColor: tierColors.background }]}>
             <Text style={[styles.tierText, { color: tierColors.text }]}>{project.pricingTier}</Text>
           </View>
-          <Text style={styles.tierDescription}>{tierDescriptions[project.pricingTier]}</Text>
+          <Text style={styles.tierDescription}>{tierDescriptions[project.pricingTier ?? ''] ?? ''}</Text>
         </View>
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Slack Integration</Text>
-          {project.slackChannelName ? (
+          {project.slackChannelId ? (
             <>
-              <InfoRow label="Channel" value={`#${project.slackChannelName}`} />
+              <InfoRow
+                label="Channel"
+                value={project.slackChannelName ? `#${project.slackChannelName}` : project.slackChannelId}
+              />
               <TouchableOpacity
                 style={styles.changeButton}
                 onPress={() => navigation.navigate('ChannelPicker', { projectId })}
@@ -101,8 +106,13 @@ export default function ProjectSettingsScreen({ route, navigation }: Props) {
                 {
                   text: 'Archive',
                   style: 'destructive',
-                  onPress: () => {
-                    navigation.popToTop()
+                  onPress: async () => {
+                    try {
+                      await updateProject.mutateAsync({ status: 'ARCHIVED' })
+                      navigation.popToTop()
+                    } catch (err: any) {
+                      Alert.alert('Error', err.message || 'Could not archive project.')
+                    }
                   },
                 },
               ]

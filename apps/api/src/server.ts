@@ -12,12 +12,10 @@ import { slackRoutes } from "./routes/slack";
 import { driftRoutes } from "./routes/drift";
 import { quotesRoutes } from "./routes/quotes";
 import { clientQuoteRoutes } from "./routes/clientQuote";
-import { notificationRoutes } from "./routes/notifications";
 import { startDriftWorker } from "./workers/driftWorker";
-import { startNotificationWorker } from "./workers/notificationWorker";
 
 const PORT = parseInt(process.env.PORT || "3001");
-const HOST = process.env.HOST || "0.0.0.0";
+const HOST = process.env.BIND_HOST || "0.0.0.0";
 
 async function build() {
   const fastify = Fastify({
@@ -73,7 +71,6 @@ async function build() {
   await fastify.register(driftRoutes);
   await fastify.register(quotesRoutes);
   await fastify.register(clientQuoteRoutes);
-  await fastify.register(notificationRoutes);
 
   // Health check
   fastify.get("/health", async () => ({ status: "ok", timestamp: new Date().toISOString() }));
@@ -86,7 +83,6 @@ async function start() {
 
   // Start BullMQ workers
   const driftWorker = startDriftWorker();
-  const notificationWorker = startNotificationWorker();
 
   app.log.info("Workers started");
 
@@ -104,7 +100,6 @@ async function start() {
     await Promise.all([
       app.close(),
       driftWorker.close(),
-      notificationWorker.close(),
     ]);
     process.exit(0);
   };

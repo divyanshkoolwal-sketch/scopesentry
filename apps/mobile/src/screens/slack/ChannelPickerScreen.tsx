@@ -41,7 +41,7 @@ export default function ChannelPickerScreen({ route, navigation }: Props) {
   async function handleSelect(channel: Channel) {
     setLinking(true)
     try {
-      await linkChannel.mutateAsync({ channelId: channel.id })
+      await linkChannel.mutateAsync({ channelId: channel.id, channelName: channel.name })
       Alert.alert(
         'Channel linked!',
         `#${channel.name} is now monitored for scope drift.`,

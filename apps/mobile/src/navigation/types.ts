@@ -7,7 +7,6 @@ export type AuthStackParamList = {
 
 export type BottomTabParamList = {
   ProjectsTab: undefined
-  NotificationsTab: undefined
 }
 
 export type AppStackParamList = {

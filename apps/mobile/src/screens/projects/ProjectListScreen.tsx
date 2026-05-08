@@ -34,9 +34,9 @@ function formatRelativeTime(dateStr: string) {
 }
 
 function ProjectCard({ project, onPress }: { project: Project; onPress: () => void }) {
-  const tierColors = TierColors[project.pricingTier as keyof typeof TierColors]
-  const statusColor = StatusColors[project.status as keyof typeof StatusColors] ?? StatusColors.ACTIVE
-  const totalWithChanges = project.totalPrice + project.acceptedChangeOrderTotal
+  const tierColors = TierColors[(project.pricingTier ?? 'MID') as keyof typeof TierColors] ?? TierColors.MID
+  const statusColor = StatusColors[(project.status ?? 'ACTIVE') as keyof typeof StatusColors] ?? StatusColors.ACTIVE
+  const totalWithChanges = (project.totalPrice ?? 0) + (project.acceptedChangeOrderTotal ?? 0)
 
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
@@ -61,12 +61,12 @@ function ProjectCard({ project, onPress }: { project: Project; onPress: () => vo
         {/* Badges row */}
         <View style={styles.badgesRow}>
           <View style={[styles.tierBadge, { backgroundColor: tierColors.background }]}>
-            <Text style={[styles.tierText, { color: tierColors.text }]}>{project.pricingTier}</Text>
+            <Text style={[styles.tierText, { color: tierColors.text }]}>{project.pricingTier ?? ''}</Text>
           </View>
           <View style={[styles.statusPill, { backgroundColor: statusColor + '18' }]}>
             <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
             <Text style={[styles.statusText, { color: statusColor }]}>
-              {project.status.replace('_', ' ')}
+              {(project.status ?? '').replace('_', ' ')}
             </Text>
           </View>
         </View>
@@ -76,10 +76,10 @@ function ProjectCard({ project, onPress }: { project: Project; onPress: () => vo
           <View style={styles.priceBox}>
             <Text style={styles.priceLabel}>Contract</Text>
             <View style={styles.priceRow}>
-              <Text style={styles.price}>{formatCurrency(project.totalPrice, project.currency)}</Text>
-              {project.acceptedChangeOrderTotal > 0 && (
+              <Text style={styles.price}>{formatCurrency(project.totalPrice ?? 0, project.currency ?? 'USD')}</Text>
+              {(project.acceptedChangeOrderTotal ?? 0) > 0 && (
                 <Text style={styles.priceExtra}>
-                  {' '}+{formatCurrency(project.acceptedChangeOrderTotal, project.currency)}
+                  {' '}+{formatCurrency(project.acceptedChangeOrderTotal ?? 0, project.currency ?? 'USD')}
                 </Text>
               )}
             </View>
@@ -96,7 +96,8 @@ function ProjectCard({ project, onPress }: { project: Project; onPress: () => vo
 }
 
 export default function ProjectListScreen({ navigation }: { navigation: any }) {
-  const { data: projects, isLoading, refetch, isRefetching } = useProjects()
+  const { data, isLoading, refetch, isRefetching } = useProjects()
+  const projects = data?.projects ?? []
 
   const handleProjectPress = useCallback(
     (projectId: string) => navigation.navigate('ProjectDetail', { projectId }),
@@ -125,15 +126,15 @@ export default function ProjectListScreen({ navigation }: { navigation: any }) {
           <Text style={styles.headerEyebrow}>Workspace overview</Text>
           <Text style={styles.headerTitle}>Projects</Text>
         </View>
-        {(projects?.length ?? 0) > 0 && (
+        {projects.length > 0 && (
           <View style={styles.countBadge}>
-            <Text style={styles.countBadgeText}>{projects!.length}</Text>
+            <Text style={styles.countBadgeText}>{projects.length}</Text>
           </View>
         )}
       </View>
 
       <FlatList
-        data={projects ?? []}
+        data={projects}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <ProjectCard project={item} onPress={() => handleProjectPress(item.id)} />

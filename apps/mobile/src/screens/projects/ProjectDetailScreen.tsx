@@ -49,8 +49,10 @@ function SectionCard({
 
 export default function ProjectDetailScreen({ route, navigation }: Props) {
   const { projectId } = route.params
-  const { data: project, isLoading } = useProject(projectId)
-  const { data: messages } = useMessages(projectId)
+  const { data: projectData, isLoading } = useProject(projectId)
+  const project = projectData?.project
+  const { data: messagesData } = useMessages(projectId)
+  const messages = messagesData?.messages
   const { data: quotesData } = useProjectQuotes(projectId)
 
   if (isLoading || !project) {
@@ -63,9 +65,12 @@ export default function ProjectDetailScreen({ route, navigation }: Props) {
     )
   }
 
-  const tierColors = TierColors[project.pricingTier as keyof typeof TierColors]
+  const tierColors = TierColors[project.pricingTier as keyof typeof TierColors] ?? TierColors.MID
   const statusColor = StatusColors[project.status as keyof typeof StatusColors] ?? StatusColors.ACTIVE
-  const driftMessages = messages?.filter((m: any) => m.isDrift && !m.overrideReason) ?? []
+  const driftMessages = messages?.filter((m: any) =>
+    (m.intentCategory === 'EXPANSION' || m.intentCategory === 'MODIFICATION') &&
+    !m.freelancerOverride
+  ) ?? []
   const quotes = quotesData?.quotes ?? []
   const latestQuote = quotes.sort(
     (a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -96,7 +101,7 @@ export default function ProjectDetailScreen({ route, navigation }: Props) {
               <View style={[styles.statusPill, { backgroundColor: statusColor + '18' }]}>
                 <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
                 <Text style={[styles.statusText, { color: statusColor }]}>
-                  {project.status.replace('_', ' ')}
+                  {(project.status ?? '').replace('_', ' ')}
                 </Text>
               </View>
             </View>
@@ -108,20 +113,20 @@ export default function ProjectDetailScreen({ route, navigation }: Props) {
           <View style={styles.financialRow}>
             <View style={styles.financialItem}>
               <Text style={styles.financialLabel}>Contract</Text>
-              <Text style={styles.financialValue}>${project.totalPrice.toLocaleString()}</Text>
+              <Text style={styles.financialValue}>${(project.totalPrice ?? 0).toLocaleString()}</Text>
             </View>
             <View style={styles.financialDivider} />
             <View style={styles.financialItem}>
               <Text style={styles.financialLabel}>Change Orders</Text>
               <Text style={[styles.financialValue, { color: Colors.success }]}>
-                +${project.acceptedChangeOrderTotal.toLocaleString()}
+                +${(project.acceptedChangeOrderTotal ?? 0).toLocaleString()}
               </Text>
             </View>
             <View style={styles.financialDivider} />
             <View style={styles.financialItem}>
               <Text style={styles.financialLabel}>Total</Text>
               <Text style={[styles.financialValue, { color: Colors.primary }]}>
-                ${(project.totalPrice + project.acceptedChangeOrderTotal).toLocaleString()}
+                ${((project.totalPrice ?? 0) + (project.acceptedChangeOrderTotal ?? 0)).toLocaleString()}
               </Text>
             </View>
           </View>
@@ -129,14 +134,16 @@ export default function ProjectDetailScreen({ route, navigation }: Props) {
 
         {/* Slack */}
         <SectionCard title="Slack">
-          {project.slackChannelName ? (
+          {project.slackChannelId ? (
             <View style={styles.slackConnected}>
               <View style={styles.slackIconBox}>
                 <View style={styles.slackBubble} />
                 <View style={styles.slackBubbleTail} />
               </View>
               <View>
-                <Text style={styles.slackChannelName}>#{project.slackChannelName}</Text>
+                <Text style={styles.slackChannelName}>
+                  {project.slackChannelName ? `#${project.slackChannelName}` : project.slackChannelId}
+                </Text>
                 <Text style={styles.slackStatus}>Connected ✓</Text>
               </View>
             </View>
@@ -194,10 +201,10 @@ export default function ProjectDetailScreen({ route, navigation }: Props) {
                       {msg.intentCategory ?? 'UNKNOWN'}
                     </Text>
                   </View>
-                  <Text style={styles.driftText} numberOfLines={2}>{msg.text}</Text>
+                  <Text style={styles.driftText} numberOfLines={2}>{msg.rawText}</Text>
                 </View>
                 <View style={styles.driftScoreBox}>
-                  <Text style={styles.driftScore}>{Math.round(msg.driftScore * 100)}%</Text>
+                  <Text style={styles.driftScore}>{Math.round((msg.driftScore ?? 0) * 100)}%</Text>
                 </View>
               </TouchableOpacity>
             ))
@@ -220,9 +227,9 @@ export default function ProjectDetailScreen({ route, navigation }: Props) {
               }
             >
               <View>
-                <Text style={styles.quoteStatus}>{latestQuote.status.replace('_', ' ')}</Text>
+                <Text style={styles.quoteStatus}>{(latestQuote.status ?? '').replace('_', ' ')}</Text>
                 <Text style={styles.quoteTotal}>
-                  ${latestQuote.currentVersion?.total?.toLocaleString() ?? 0}
+                  ${((latestQuote.versions?.[0]?.totalCents ?? 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                 </Text>
               </View>
               <Text style={styles.chevron}>›</Text>

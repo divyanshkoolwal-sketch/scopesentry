@@ -144,7 +144,7 @@ export default function MessageDetailScreen({ route, navigation }: Props) {
               }
               activeOpacity={0.8}
             >
-              <Text style={styles.quoteStatus}>{triggeredQuote.status.replace('_', ' ')}</Text>
+              <Text style={styles.quoteStatus}>{(triggeredQuote.status ?? '').replace('_', ' ')}</Text>
               {triggeredQuote.versions?.[0] && (
                 <Text style={styles.quoteTotal}>
                   ${(Number(triggeredQuote.versions[0].totalCents) / 100).toFixed(2)}

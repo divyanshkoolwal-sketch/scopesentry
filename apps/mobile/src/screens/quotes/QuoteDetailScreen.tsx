@@ -14,8 +14,8 @@ import { Colors } from '../../lib/colors'
 
 type Props = NativeStackScreenProps<AppStackParamList, 'QuoteDetail'>
 
-function formatCents(cents: number | bigint) {
-  return `$${(Number(cents) / 100).toFixed(2)}`
+function formatCents(cents: number | bigint | null | undefined) {
+  return `$${(Number(cents ?? 0) / 100).toFixed(2)}`
 }
 
 export default function QuoteDetailScreen({ route }: Props) {
@@ -97,7 +97,7 @@ export default function QuoteDetailScreen({ route }: Props) {
                   <View style={styles.timelineRow}>
                     <Text style={styles.timelineLabel}>⏱ Timeline Impact</Text>
                     <Text style={styles.timelineValue}>
-                      +{latestVersion.timelineImpactDays} day{latestVersion.timelineImpactDays !== 1 ? 's' : ''}
+                      +{latestVersion.timelineImpactDays ?? 0} day{(latestVersion.timelineImpactDays ?? 0) !== 1 ? 's' : ''}
                     </Text>
                   </View>
                 </View>

@@ -1,0 +1,71 @@
+FREELANCE WEB DEVELOPMENT CONTRACT
+
+Client: Nuha Hussain
+Freelancer: Divyansh Koolwal
+Project: E-Commerce Website for Artisan Bakery
+Start Date: May 1, 2026
+Estimated Completion: June 15, 2026
+Total Project Price: $4,500 USD
+
+---
+
+SCOPE OF WORK
+
+The freelancer agrees to design and develop a fully functional e-commerce website for the client's artisan bakery business. The following deliverables are included in this contract:
+
+1. WEBSITE DESIGN
+   - Custom homepage with hero section, featured products, and call-to-action
+   - About page with bakery story and team section
+   - Mobile-responsive design for all pages
+   - Brand color palette and typography matching the client's existing logo
+
+2. E-COMMERCE FUNCTIONALITY
+   - Product catalog with up to 30 products across 4 categories
+   - Shopping cart and checkout flow
+   - Stripe payment integration for credit/debit card payments
+   - Order confirmation emails to customers
+   - Basic inventory tracking (in-stock / out-of-stock toggle)
+
+3. CONTENT MANAGEMENT
+   - WordPress CMS integration so client can update products independently
+   - Admin dashboard for managing orders
+   - Photo gallery for up to 50 product images (client to provide photos)
+
+4. TECHNICAL REQUIREMENTS
+   - Hosted on a shared hosting plan (client to purchase separately)
+   - SSL certificate setup
+   - Google Analytics integration
+   - Page load time under 3 seconds
+   - Cross-browser compatibility (Chrome, Safari, Firefox)
+
+---
+
+OUT OF SCOPE
+
+The following items are explicitly NOT included in this contract and will require a separate agreement and additional fees if requested:
+
+- Custom mobile app (iOS or Android)
+- Blog or content writing
+- Social media integration or management
+- SEO optimization beyond basic meta tags
+- More than 30 products in the catalog
+- More than 4 product categories
+- Multiple language / internationalization support
+- Subscription or recurring payment functionality
+- Customer loyalty or rewards program
+- Third-party delivery or logistics integration
+- Any work beyond June 15, 2026 without a new agreement
+
+---
+
+PAYMENT TERMS
+
+- 30% deposit ($1,350) due before work begins
+- 40% ($1,800) due upon delivery of design mockups
+- 30% ($1,350) due upon final launch
+
+---
+
+REVISION POLICY
+
+Up to 2 rounds of revisions are included per deliverable. Additional revisions beyond this are billed at $75/hour.

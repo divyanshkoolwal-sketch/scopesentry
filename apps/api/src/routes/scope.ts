@@ -2,7 +2,6 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { getPrisma } from "../utils/prisma";
 import { requireAuth } from "../middleware/auth";
 import { parseScope } from "@scopesentry/nlp";
-import { embedBatch } from "@scopesentry/nlp";
 import { ScopeItemKind } from "@scopesentry/shared";
 import { Decimal } from "@prisma/client/runtime/library";
 
@@ -149,29 +148,6 @@ export async function scopeRoutes(fastify: FastifyInstance): Promise<void> {
         )
       );
 
-      // Generate embeddings in batch. Embeddings improve drift matching, but
-      // scope creation should still succeed during local development if the
-      // embedding provider is not configured.
-      if (createdItems.length > 0) {
-        try {
-          const texts = allItems.map((item) => item.description);
-          const embeddings = await embedBatch(texts);
-
-          // Store embeddings using raw SQL (pgvector)
-          for (let i = 0; i < createdItems.length; i++) {
-            const embedding = embeddings[i];
-            const vectorStr = `[${embedding.join(",")}]`;
-            await prisma.$executeRaw`
-              UPDATE scope_items
-              SET embedding = ${vectorStr}::vector
-              WHERE id = ${createdItems[i].id}
-            `;
-          }
-        } catch (err) {
-          fastify.log.warn({ err }, "Scope embedding failed; continuing without embeddings");
-        }
-      }
-
       // Return parsed scope for freelancer confirmation
       const fullScope = await prisma.scope.findUnique({
         where: { id: scope.id },
@@ -245,18 +221,6 @@ export async function scopeRoutes(fastify: FastifyInstance): Promise<void> {
           )
         );
 
-        // Re-embed new items
-        const texts = body.items.map((i) => i.description);
-        const embeddings = await embedBatch(texts);
-
-        for (let i = 0; i < createdItems.length; i++) {
-          const vectorStr = `[${embeddings[i].join(",")}]`;
-          await prisma.$executeRaw`
-            UPDATE scope_items
-            SET embedding = ${vectorStr}::vector
-            WHERE id = ${createdItems[i].id}
-          `;
-        }
       }
 
       const fullScope = await prisma.scope.findUnique({

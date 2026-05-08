@@ -148,6 +148,7 @@ export default function CreateProjectScreen({ navigation }: Props) {
           startDate,
           endDate,
         })
+        if (!project?.id) throw new Error('Failed to create project: no project ID returned.')
         navigation.replace('ScopeUpload', { projectId: project.id })
       } catch (e: any) {
         console.log('Create project failed:', e?.response?.data || e?.message || e)

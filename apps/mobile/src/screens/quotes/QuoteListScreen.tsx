@@ -45,7 +45,7 @@ export default function QuoteListScreen({ route, navigation }: Props) {
         data={quotes}
         keyExtractor={(q: any) => q.id}
         renderItem={({ item: quote }) => {
-          const statusConfig = STATUS_CONFIG[quote.status] ?? STATUS_CONFIG.DRAFT
+          const statusConfig = STATUS_CONFIG[quote.status ?? ''] ?? STATUS_CONFIG.DRAFT
           const latestVersion = quote.versions?.[0]
           const isDraft = quote.status === 'DRAFT'
 
@@ -79,7 +79,7 @@ export default function QuoteListScreen({ route, navigation }: Props) {
               {/* Amount */}
               {latestVersion && (
                 <Text style={styles.total}>
-                  {`$${(Number(latestVersion.totalCents) / 100).toLocaleString('en-US', {
+                  {`$${(Number(latestVersion.totalCents ?? 0) / 100).toLocaleString('en-US', {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}`}

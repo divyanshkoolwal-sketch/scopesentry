@@ -7,7 +7,6 @@ import {
   AppleAuthInputSchema,
   EmailAuthInputSchema,
   GoogleAuthInputSchema,
-  RegisterDeviceInputSchema,
 } from "@scopesentry/shared";
 import { requireAuth } from "../middleware/auth";
 
@@ -214,22 +213,4 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
     }
   );
 
-  // POST /devices/register
-  fastify.post(
-    "/devices/register",
-    { preHandler: requireAuth },
-    async (request: FastifyRequest, reply: FastifyReply) => {
-      const body = RegisterDeviceInputSchema.safeParse(request.body);
-      if (!body.success) {
-        return reply.status(400).send({ error: "Invalid request", details: body.error });
-      }
-
-      await prisma.user.update({
-        where: { id: request.userId },
-        data: { apnsDeviceToken: body.data.deviceToken },
-      });
-
-      return reply.send({ success: true });
-    }
-  );
 }

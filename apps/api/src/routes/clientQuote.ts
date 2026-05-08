@@ -2,13 +2,11 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import * as jwtLib from "jsonwebtoken";
 import { getPrisma } from "../utils/prisma";
 import { postConfirmationToThread } from "../services/slack";
-import { sendEmail, sendApnsPush } from "../services/notifications";
-import { getNotificationQueue } from "../utils/queues";
 import {
   ClientAcknowledgeInputSchema,
   ClientRequestChangesInputSchema,
 } from "@scopesentry/shared";
-import { BuiltLineItem, embedBatch } from "@scopesentry/nlp";
+import { BuiltLineItem } from "@scopesentry/nlp";
 
 function verifyClientToken(token: string): { quoteId: string } {
   const secret = process.env.QUOTE_JWT_SECRET;
@@ -51,7 +49,7 @@ export async function clientQuoteRoutes(fastify: FastifyInstance): Promise<void>
         project: quote.project,
         version: version
           ? {
-              lineItems: version.lineItemsJson as BuiltLineItem[],
+              lineItems: version.lineItemsJson as unknown as BuiltLineItem[],
               subtotalCents: Number(version.subtotalCents),
               totalCents: Number(version.totalCents),
               timelineImpactDays: version.timelineImpactDays,
@@ -89,7 +87,7 @@ export async function clientQuoteRoutes(fastify: FastifyInstance): Promise<void>
       const version = quote.versions[0];
       const project = quote.project;
       const user = project.user;
-      const lineItems = (version?.lineItemsJson as BuiltLineItem[]) || [];
+      const lineItems = (version?.lineItemsJson as unknown as BuiltLineItem[]) || [];
 
       // Update quote status
       await prisma.quote.update({
@@ -128,22 +126,6 @@ export async function clientQuoteRoutes(fastify: FastifyInstance): Promise<void>
           ...newItemData.map((item) => prisma.scopeItem.create({ data: item })),
         ]);
 
-        // Generate and store embeddings for new deliverables only
-        // (existing items already have embeddings in the previous scope version)
-        if (newItemData.length > 0) {
-          const newCreatedItems = createdItems.slice(existingItemData.length);
-          const texts = newItemData.map((i) => i.description);
-          const embeddings = await embedBatch(texts);
-
-          for (let i = 0; i < newCreatedItems.length; i++) {
-            const vectorStr = `[${embeddings[i].join(",")}]`;
-            await prisma.$executeRaw`
-              UPDATE scope_items
-              SET embedding = ${vectorStr}::vector
-              WHERE id = ${newCreatedItems[i].id}
-            `;
-          }
-        }
       }
 
       // Post Slack confirmation
@@ -160,35 +142,6 @@ export async function clientQuoteRoutes(fastify: FastifyInstance): Promise<void>
           fastify.log.warn({ err }, "Slack confirmation failed");
         }
       }
-
-      // Notify freelancer via APNs
-      if (user.apnsDeviceToken) {
-        try {
-          await sendApnsPush(
-            user.apnsDeviceToken,
-            "Change Order Accepted ✅",
-            `${project.clientName} accepted the quote for "${project.title}"`,
-            { quoteId, type: "CLIENT_ACCEPTED" }
-          );
-        } catch (err) {
-          fastify.log.warn({ err }, "APNs push failed");
-        }
-      }
-
-      // Persist notification record
-      await prisma.notification.create({
-        data: {
-          userId: user.id,
-          kind: "CLIENT_ACCEPTED",
-          payloadJson: {
-            quoteId,
-            projectId: project.id,
-            projectTitle: project.title,
-            clientName: project.clientName,
-          },
-          deliveredAt: new Date(),
-        },
-      });
 
       return reply.send({ success: true, message: "Change order acknowledged." });
     }
@@ -245,35 +198,6 @@ export async function clientQuoteRoutes(fastify: FastifyInstance): Promise<void>
           fastify.log.warn({ err }, "Slack notification failed");
         }
       }
-
-      // Notify freelancer
-      if (user.apnsDeviceToken) {
-        try {
-          await sendApnsPush(
-            user.apnsDeviceToken,
-            "Client Requested Changes",
-            `${project.clientName}: "${body.data.feedback.slice(0, 80)}"`,
-            { quoteId, type: "CLIENT_REQUESTED_CHANGES" }
-          );
-        } catch (err) {
-          fastify.log.warn({ err }, "APNs push failed");
-        }
-      }
-
-      await prisma.notification.create({
-        data: {
-          userId: user.id,
-          kind: "CLIENT_REQUESTED_CHANGES",
-          payloadJson: {
-            quoteId,
-            projectId: project.id,
-            projectTitle: project.title,
-            clientName: project.clientName,
-            feedback: body.data.feedback,
-          },
-          deliveredAt: new Date(),
-        },
-      });
 
       return reply.send({ success: true, message: "Feedback submitted." });
     }

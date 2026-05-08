@@ -19,6 +19,7 @@ enum ProjectStatus {
   ACTIVE
   PAUSED
   COMPLETED
+  ARCHIVED
 }
 
 enum IntentCategory {
@@ -88,7 +89,8 @@ model Project {
   pricingTier     PricingTier       @map("pricing_tier")
   startDate       DateTime          @map("start_date") @db.Date
   endDate         DateTime?         @map("end_date") @db.Date
-  slackChannelId  String?           @map("slack_channel_id")
+  slackChannelId   String?           @map("slack_channel_id")
+  slackChannelName String?           @map("slack_channel_name")
   status          ProjectStatus     @default(ACTIVE)
   createdAt       DateTime          @default(now()) @map("created_at")
   user            User              @relation(fields: [userId], references: [id])

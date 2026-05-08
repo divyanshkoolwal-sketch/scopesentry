@@ -83,7 +83,16 @@ export default function SlackConnectScreen({ route, navigation }: Props) {
     setConnecting(true)
     try {
       const { data } = await api.get('/slack/install')
-      await WebBrowser.openAuthSessionAsync(data.url, 'scopesentry://slack-callback')
+      const result = await WebBrowser.openAuthSessionAsync(data.url, 'scopesentry://slack-callback')
+      setConnecting(false)
+      if (result.type === 'success' && result.url) {
+        const params = new URL(result.url.replace('scopesentry://', 'https://x.com/')).searchParams
+        if (params.get('success') === 'true') {
+          setConnected(true)
+        } else {
+          Alert.alert('Connection Failed', params.get('error') || 'Could not connect to Slack.')
+        }
+      }
     } catch (err: any) {
       setConnecting(false)
       Alert.alert('Error', err.message || 'Could not start Slack OAuth.')

@@ -198,7 +198,7 @@ export async function processQuoteChatMessage(
   // Add current user message
   messages.push({ role: "user", content: userMessage });
 
-  const lineItems = currentVersion.lineItemsJson as BuiltLineItem[];
+  const lineItems = currentVersion.lineItemsJson as unknown as BuiltLineItem[];
   const tier = quote.project.pricingTier as PricingTier;
 
   const systemPrompt = `You are ScopeSentry's quote assistant, helping a freelancer refine a change order quote before sending it to their client.
@@ -287,7 +287,7 @@ Always use a tool. Don't just reply with text.`;
         assistantMessage: "Reverted to the previous version.",
         updatedVersion: {
           ...prev,
-          lineItemsJson: prev.lineItemsJson as BuiltLineItem[],
+          lineItemsJson: prev.lineItemsJson as unknown as BuiltLineItem[],
         },
         changed: true,
       };
@@ -338,7 +338,7 @@ Always use a tool. Don't just reply with text.`;
     data: {
       quoteId,
       versionNumber: newVersionNumber,
-      lineItemsJson: newLineItems,
+      lineItemsJson: newLineItems as any,
       subtotalCents: BigInt(newSubtotal),
       totalCents: BigInt(newTotal),
       timelineImpactDays: newTimeline,
@@ -356,7 +356,7 @@ Always use a tool. Don't just reply with text.`;
     assistantMessage,
     updatedVersion: {
       ...newVersion,
-      lineItemsJson: newVersion.lineItemsJson as BuiltLineItem[],
+      lineItemsJson: newVersion.lineItemsJson as unknown as BuiltLineItem[],
     },
     changed: true,
   };

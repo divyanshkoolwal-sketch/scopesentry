@@ -40,6 +40,7 @@ export const StatusColors = {
   ACTIVE: '#10B981',
   PAUSED: '#F59E0B',
   COMPLETED: '#6B7280',
+  ARCHIVED: '#9CA3AF',
 } as const
 
 export const IntentColors = {

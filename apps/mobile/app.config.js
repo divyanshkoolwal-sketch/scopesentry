@@ -8,12 +8,10 @@ export default {
     ios: {
       bundleIdentifier: "com.scopesentry.app",
       supportsTablet: false,
-      usesAppleSignIn: true,
     },
     scheme: "scopesentry",
     plugins: [
       "expo-secure-store",
-      "expo-apple-authentication",
     ],
     extra: {
       apiUrl: process.env.EXPO_PUBLIC_API_URL || "http://localhost:3001",

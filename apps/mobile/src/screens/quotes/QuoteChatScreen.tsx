@@ -12,6 +12,8 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
+  Share,
+  Clipboard,
 } from 'react-native'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { AppStackParamList } from '../../navigation/types'
@@ -43,8 +45,8 @@ interface QuoteVersionDisplay {
   rationale: string
 }
 
-function formatCents(cents: number | bigint) {
-  return `$${(Number(cents) / 100).toFixed(2)}`
+function formatCents(cents: number | bigint | null | undefined) {
+  return `$${(Number(cents ?? 0) / 100).toFixed(2)}`
 }
 
 function LineItemDiff({
@@ -120,7 +122,7 @@ function QuotePreview({
         </View>
 
         <Text style={styles.timelineText}>
-          ⏱ +{version.timelineImpactDays} day{version.timelineImpactDays !== 1 ? 's' : ''} timeline impact
+          ⏱ +{version.timelineImpactDays ?? 0} day{(version.timelineImpactDays ?? 0) !== 1 ? 's' : ''} timeline impact
         </Text>
       </ScrollView>
     </View>
@@ -131,6 +133,8 @@ export default function QuoteChatScreen({ route, navigation }: Props) {
   const { quoteId, projectId } = route.params
   const [inputText, setInputText] = useState('')
   const [showApproveModal, setShowApproveModal] = useState(false)
+  const [clientUrl, setClientUrl] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const [localTurns, setLocalTurns] = useState<ChatTurn[]>([])
   const [localCurrentVersion, setLocalCurrentVersion] = useState<QuoteVersionDisplay | null>(null)
   const [localPrevVersion, setLocalPrevVersion] = useState<QuoteVersionDisplay | null>(null)
@@ -202,13 +206,35 @@ export default function QuoteChatScreen({ route, navigation }: Props) {
     setShowApproveModal(false)
     try {
       const result = await approveQuote.mutateAsync()
-      Alert.alert(
-        'Quote Sent',
-        `Posted to Slack and emailed to client. They'll review via the link.`,
-        [{ text: 'OK', onPress: () => navigation.navigate('ProjectDetail', { projectId }) }]
-      )
+      setClientUrl(result.clientUrl)
+      setCopied(false)
     } catch (err: any) {
       Alert.alert('Failed', err.message || 'Could not send quote.')
+    }
+  }
+
+  function buildShareMessage() {
+    const project = quote?.project
+    const version = localCurrentVersion
+    if (!clientUrl) return ''
+    const totalStr = version ? `$${(Number(version.totalCents) / 100).toFixed(2)}` : ''
+    const projectName = project?.title ?? 'the project'
+    const clientName = project?.clientName ?? 'Hi'
+    return `Hi ${clientName},\n\nI've put together a change order for ${projectName}${totalStr ? ` totalling ${totalStr}` : ''}.\n\nPlease review and approve here:\n${clientUrl}\n\nThis link expires in 14 days.`
+  }
+
+  function handleCopy() {
+    const msg = buildShareMessage()
+    Clipboard.setString(msg)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2500)
+  }
+
+  async function handleShare() {
+    try {
+      await Share.share({ message: buildShareMessage() })
+    } catch {
+      // user cancelled
     }
   }
 
@@ -333,7 +359,7 @@ export default function QuoteChatScreen({ route, navigation }: Props) {
           <View style={styles.modalBox}>
             <Text style={styles.modalTitle}>Send Quote to Client?</Text>
             <Text style={styles.modalBody}>
-              This will post the quote in your Slack channel and email your client with a review link.
+              This will post the quote in your Slack channel and generate a review link you can send to your client.
             </Text>
             <View style={styles.modalActions}>
               <TouchableOpacity style={styles.modalCancel} onPress={() => setShowApproveModal(false)}>
@@ -343,6 +369,44 @@ export default function QuoteChatScreen({ route, navigation }: Props) {
                 <Text style={styles.modalConfirmText}>Send</Text>
               </TouchableOpacity>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Share link modal */}
+      <Modal visible={!!clientUrl} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.linkModalBox}>
+            <View style={styles.linkModalHeader}>
+              <Text style={styles.linkModalTitle}>Quote Sent to Slack</Text>
+              <Text style={styles.linkModalSubtitle}>Share this link with your client to review and approve</Text>
+            </View>
+
+            <View style={styles.messagePreview}>
+              <Text style={styles.messagePreviewText} selectable>{buildShareMessage()}</Text>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.copyBtn, copied && styles.copyBtnDone]}
+              onPress={handleCopy}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.copyBtnText}>{copied ? '✓ Copied!' : 'Copy Message'}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.shareBtn} onPress={handleShare} activeOpacity={0.8}>
+              <Text style={styles.shareBtnText}>Share via...</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.linkModalDone}
+              onPress={() => {
+                setClientUrl(null)
+                navigation.navigate('ProjectDetail', { projectId })
+              }}
+            >
+              <Text style={styles.linkModalDoneText}>Done</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -522,4 +586,52 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.success,
   },
   modalConfirmText: { fontSize: 15, color: Colors.white, fontWeight: '700' },
+
+  // Share link modal
+  linkModalBox: {
+    backgroundColor: Colors.surface,
+    borderRadius: 24,
+    padding: 24,
+    width: '92%',
+    maxHeight: '80%',
+  },
+  linkModalHeader: { marginBottom: 16 },
+  linkModalTitle: { fontSize: 20, fontWeight: '800', color: Colors.textPrimary, marginBottom: 4 },
+  linkModalSubtitle: { fontSize: 14, color: Colors.textSecondary, lineHeight: 20 },
+  messagePreview: {
+    backgroundColor: Colors.background,
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    marginBottom: 16,
+    maxHeight: 200,
+  },
+  messagePreviewText: { fontSize: 14, color: Colors.textPrimary, lineHeight: 22 },
+  copyBtn: {
+    height: 50,
+    backgroundColor: Colors.primary,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  copyBtnDone: { backgroundColor: Colors.success },
+  copyBtnText: { color: Colors.white, fontSize: 16, fontWeight: '700' },
+  shareBtn: {
+    height: 50,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    marginBottom: 10,
+  },
+  shareBtnText: { color: Colors.textPrimary, fontSize: 16, fontWeight: '600' },
+  linkModalDone: {
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  linkModalDoneText: { fontSize: 15, color: Colors.textSecondary },
 })

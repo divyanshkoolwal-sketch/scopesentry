@@ -15,12 +15,13 @@ export function useSlackChannels() {
 export function useLinkChannel(projectId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (payload: { channelId: string }) => {
+    mutationFn: async (payload: { channelId: string; channelName: string }) => {
       const res = await api.post(`/projects/${projectId}/slack/link`, payload)
       return res.data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId] })
+      queryClient.invalidateQueries({ queryKey: ['project', projectId] })
+      queryClient.invalidateQueries({ queryKey: ['projects'] })
     },
   })
 }
